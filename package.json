@@ -1,0 +1,63 @@
+{
+  "name": "limit-match",
+  "version": "0.1.0",
+  "description": "Find text limits that disagree between your form, API and database, before a user finds them.",
+  "keywords": [
+    "zod",
+    "prisma",
+    "maxlength",
+    "varchar",
+    "validation",
+    "static-analysis",
+    "code-review",
+    "github-actions"
+  ],
+  "license": "MIT",
+  "author": "Aadi071",
+  "homepage": "https://github.com/Aadi071/limit-match#readme",
+  "bugs": "https://github.com/Aadi071/limit-match/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Aadi071/limit-match.git"
+  },
+  "type": "module",
+  "bin": {
+    "limit-match": "dist/cli.js"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./schema/*": "./schema/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "schema"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "npm run build && tsc",
+    "test": "npm run build && vitest run",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@actions/core": "^3.0.1",
+    "@actions/github": "^9.1.1",
+    "@babel/parser": "^7.29.21",
+    "parse5": "^8.1.1",
+    "picomatch": "^4.0.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/picomatch": "^4.0.3",
+    "ajv": "^8.20.0",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "zod": "^4.6.7"
+  }
+}

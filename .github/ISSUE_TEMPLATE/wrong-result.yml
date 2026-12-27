@@ -1,0 +1,27 @@
+name: Wrong result
+description: A finding is not a problem, a problem is missing, or a length is wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: output
+    attributes:
+      label: Output of `limit-match --verbose`
+      description: Remove anything private first. One field is enough when it shows the problem
+      render: text
+    validations: { required: true }
+  - type: textarea
+    id: code
+    attributes:
+      label: The code
+      description: The schema, the column, and the lines between them. Other names are fine
+      render: ts
+    validations: { required: true }
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, and why
+    validations: { required: true }
+  - type: input
+    id: versions
+    attributes:
+      label: Versions of limit-match, Zod, Prisma and Node

@@ -1,0 +1,68 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "limit-match report",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["base", "head", "findings", "compared", "unclear", "possible", "unmatched", "allowed", "known", "notes", "unread"],
+  "properties": {
+    "base": { "type": "string", "description": "Commit that was compared with. Empty when everything was checked" },
+    "head": { "type": "string", "description": "Commit that was checked, or \"working folder\"" },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["kind", "field", "layers", "from", "to", "message", "match", "saved"],
+        "properties": {
+          "kind": { "enum": ["problem", "note"], "description": "Only a problem changes the exit code" },
+          "field": { "type": "string", "description": "Such as Staff.displayName" },
+          "layers": {
+            "type": "array",
+            "minItems": 2,
+            "description": "From the outside to the inside",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["layer", "file", "line", "max", "text"],
+              "properties": {
+                "layer": { "enum": ["form", "api", "database"] },
+                "file": { "type": "string", "description": "Path from the repo root" },
+                "line": { "type": "integer", "minimum": 1 },
+                "max": { "anyOf": [{ "type": "integer", "minimum": 0 }, { "const": "none" }] },
+                "text": { "type": "string", "description": "The limit as it is shown, such as VarChar(100)" }
+              }
+            }
+          },
+          "from": { "type": "integer", "description": "The shortest length that fails" },
+          "to": { "type": ["integer", "null"], "description": "The longest length that fails. null when there is no end" },
+          "message": { "type": "string" },
+          "match": { "enum": ["code", "name", "config"], "description": "How the layers were matched" },
+          "saved": { "anyOf": [{ "type": "null" }, { "$ref": "#/definitions/place" }], "description": "Where the code saves the text" }
+        }
+      }
+    },
+    "compared": { "type": "integer", "minimum": 0, "description": "Fields that were compared with another layer" },
+    "unclear": { "$ref": "#/definitions/skipped", "description": "Matched fields with a limit that cannot be read from the code" },
+    "possible": { "$ref": "#/definitions/skipped", "description": "Fields that could belong together, but it is not certain" },
+    "unmatched": { "$ref": "#/definitions/skipped", "description": "Fields of schemas that were not seen being saved" },
+    "allowed": { "type": "integer", "minimum": 0, "description": "Findings that the config file allows" },
+    "known": { "type": "integer", "minimum": 0, "description": "With a base: findings that were there before" },
+    "notes": { "type": "array", "items": { "type": "string" } },
+    "unread": {
+      "type": "array",
+      "items": { "type": "object", "additionalProperties": false, "required": ["file", "problem"], "properties": { "file": { "type": "string" }, "problem": { "type": "string" } } }
+    }
+  },
+  "definitions": {
+    "place": { "type": "object", "additionalProperties": false, "required": ["file", "line"], "properties": { "file": { "type": "string" }, "line": { "type": "integer", "minimum": 1 } } },
+    "skipped": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["field", "file", "line", "reason"],
+        "properties": { "field": { "type": "string" }, "file": { "type": "string" }, "line": { "type": "integer", "minimum": 1 }, "reason": { "type": "string" } }
+      }
+    }
+  }
+}
