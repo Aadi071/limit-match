@@ -2,7 +2,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/prisma";
 
 const schema = z.object({
-  displayName: z.string().trim().min(1).max(255),
+  displayName: z.string().trim().min(1).max(100),
 });
 
 export async function POST(request: Request) {
