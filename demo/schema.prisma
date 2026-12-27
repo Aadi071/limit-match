@@ -1,0 +1,10 @@
+datasource db {
+  provider = "postgresql"
+}
+
+model Staff {
+  id          Int    @id @default(autoincrement())
+  email       String @unique
+  displayName String @db.VarChar(100)
+  jobTitle    String
+}
