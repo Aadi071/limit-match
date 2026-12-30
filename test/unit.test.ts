@@ -148,6 +148,39 @@ describe("silent when it is not certain", () => {
   });
 });
 
+describe("one state behind several inputs", () => {
+  const dialog = (inputs: string, send: string) => {
+    const files = {
+      "app/page.tsx": `import { useState } from "react";\nexport function Dialog({ kind }: { kind: string }) {\n  const [form, setForm] = useState({ text: "" });\n  const post = (body: object) => fetch("/api/notes", { method: "POST", body: JSON.stringify(body) });\n  const send = () => { ${send} };\n  return <div>${inputs}</div>;\n}\n`,
+      "app/api/notes/route.ts": 'import { z } from "zod";\nconst schema = z.discriminatedUnion("action", [z.object({ action: z.literal("a"), title: z.string().max(10) }), z.object({ action: z.literal("b"), text: z.string().max(50) })]);\nexport async function POST(request: Request) {\n  const body = schema.parse(await request.json());\n}\n',
+    };
+    return found(files).map((one) => one.replace(/^\w+ \S*?(\w+) /, "$1 "));
+  };
+  const input = (max: number) => `<input maxLength={${max}} value={form.text} onChange={(e) => setForm({ text: e.target.value })} />`;
+  const SEND = 'post(kind === "a" ? { action: "a", title: form.text } : { action: "b", text: form.text });';
+
+  test("only the input that is shown counts", () => {
+    expect(dialog(`{kind === "a" ? ${input(10)} : ${input(50)}}`, SEND)).toEqual([]);
+    expect(dialog(`{kind === "a" && ${input(10)}}{kind === "b" && ${input(50)}}`, SEND)).toEqual([]);
+    expect(dialog(`{kind === "a" && ${input(10)}}{kind !== "a" && ${input(50)}}`, 'if (kind === "a") post({ action: "a", title: form.text }); else post({ action: "b", text: form.text });')).toEqual([]);
+  });
+
+  test("a real difference is still found", () => {
+    expect(dialog(`{kind === "a" ? ${input(20)} : ${input(50)}}`, SEND)).toEqual(["title form 20, api 10: 11 to 20"]);
+    expect(dialog(`{kind === "a" ? ${input(10)} : ${input(60)}}`, SEND)).toEqual(["text form 60, api 50: 51 to 60"]);
+  });
+
+  test("without a condition that says otherwise, every input counts", () => {
+    expect(dialog(`${input(10)}${input(50)}`, SEND)).toEqual(["title form 50, api 10: 11 to 50"]);
+    expect(dialog(`{big ? ${input(10)} : ${input(50)}}`, SEND)).toEqual(["title form 50, api 10: 11 to 50"]);
+  });
+
+  test("a field of an earlier step counts, although it is not shown any more", () => {
+    expect(dialog(`{kind === "first" && ${input(20)}}`, SEND)).toEqual(["title form 20, api 10: 11 to 20"]);
+    expect(dialog(`{kind === "first" && ${input(20)}}{kind === "second" && ${input(10)}}`, SEND)).toEqual(["title form 20, api 10: 11 to 20"]);
+  });
+});
+
 test("what a schema or a form is about", () => {
   const names = { createStaffSchema: "staff", StaffForm: "staff", EditTicketDialog: "ticket", update_order_item_input: "orderitem", formSchema: undefined, schema: undefined, noteFilterSchema: "notefilter" };
   for (const [name, subject] of Object.entries(names)) expect(subjectOf(name), name).toBe(subject);

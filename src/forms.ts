@@ -1,3 +1,4 @@
+import { conditions, exclude } from "./code/conditions.js";
 import type { Code, Project } from "./code/project.js";
 import { bare, isCall, isFunction, isMember, isNode, nameOf, propertyOf, walk, type Call, type Node } from "./code/read.js";
 import type { Value, Values } from "./code/values.js";
@@ -140,11 +141,23 @@ export function linksIn(file: Code, values: Values, routes: Routes): { inputs: I
     if (!isCall(call)) continue;
     for (const { schema, sent } of [...sentTo(call, file, values, routes), ...checkedHere(call, file, values)]) {
       for (const [name, field] of fieldsOf(schema)) {
-        for (const value of values.member(sent, name)) if (value.is === "state") for (const one of typed.get(stateKey(value)) ?? []) link(one, field);
+        for (const value of values.member(sent, name)) if (value.is === "state") for (const one of shownWith(value, typed.get(stateKey(value)) ?? [], file)) link(one, field);
       }
     }
   }
   return { inputs: inputs.map(({ input }) => input), links };
+}
+
+/**
+ * One state can be behind several inputs, such as a reason and a reference in the same dialog.
+ * Then only those count that are on the screen when it is sent. When none is, as in a form
+ * with several steps, all of them count.
+ */
+function shownWith({ used }: Extract<Value, { is: "state" }>, inputs: Found[], file: Code): Found[] {
+  if (!used || inputs.length < 2) return inputs;
+  const sent = conditions(used.node, used.file);
+  const shown = inputs.filter(({ element }) => !exclude(sent, conditions(element, file)));
+  return shown.length ? shown : inputs;
 }
 
 const fieldsOf = (schema: Schema): [string, Schema][] => (schema.type === "object" ? [...schema.fields] : schema.type === "union" ? schema.options.flatMap(fieldsOf) : []);

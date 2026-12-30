@@ -24,8 +24,8 @@ export type Value =
   | { is: "function"; node: Node; file: Code; env: Env }
   /** What a query gives back. It was checked before it was saved. */
   | { is: "row" }
-  /** What a user typed, as `useState` keeps it. The path is the field in it. */
-  | { is: "state"; node: Node; path: string };
+  /** What a user typed, as `useState` keeps it. The path is the field in it, and `used` is where it was taken for something else. */
+  | { is: "state"; node: Node; path: string; used?: { node: Node; file: Code } };
 
 /** The values of parameters while a function is followed. */
 type Env = ReadonlyMap<Binding, Value[]>;
@@ -128,9 +128,9 @@ export class Values {
         return result === undefined ? UNKNOWN : [{ is: "number", number: result }];
       }
       case "LogicalExpression":
-        return node.operator === "&&" ? value(node.right) : [...value(node.left), ...value(node.right)];
+        return node.operator === "&&" ? used(node.right as Node, value(node.right), file) : [...value(node.left), ...value(node.right)];
       case "ConditionalExpression":
-        return chosen([...value(node.consequent), ...value(node.alternate)]);
+        return chosen([node.consequent, node.alternate].flatMap((part) => used(part as Node, value(part), file)));
       case "AssignmentExpression":
         return node.operator === "=" ? value(node.right) : UNKNOWN;
       case "ArrayExpression":
@@ -140,7 +140,7 @@ export class Values {
         for (const one of node.properties as Node[]) {
           const name = one.computed ? undefined : nameOf(one.key);
           if (one.type === "SpreadElement") spread.push(...value(one.argument));
-          else if (name !== undefined) fields.set(name, one.type === "ObjectProperty" ? value(one.value) : [{ is: "function", node: one, file, env }]);
+          else if (name !== undefined) fields.set(name, one.type === "ObjectProperty" ? used(one, value(one.value), file) : [{ is: "function", node: one, file, env }]);
         }
         return [{ is: "object", fields, spread }];
       }
@@ -505,6 +505,9 @@ function isQuery(object: Node, method: string): boolean {
   for (let at = bare(object); isCall(at) || isMember(at); at = bare((isCall(at) ? at.callee : at.object) as Node)) if (isMember(at) && propertyOf(at) === "orm") return true;
   return false;
 }
+
+/** Keep the first place where a state was used. The conditions around it say when that happens. */
+const used = (node: Node, values: Value[], file: Code): Value[] => values.map((one) => (one.is === "state" && !one.used ? { ...one, used: { node, file } } : one));
 
 /** When the code chooses between schemas, only what they have in common is certain. */
 function chosen(values: Value[]): Value[] {
