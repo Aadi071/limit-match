@@ -1,6 +1,6 @@
 {
   "name": "limit-match",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Find text limits that disagree between your form, API and database, before a user finds them.",
   "keywords": [
     "zod",
